@@ -1,0 +1,393 @@
+import React, { useState } from 'react';
+import { Home, Users, BookOpen, Video, FileText, LogIn, LogOut, UserPlus, User, Phone, Calendar, Sparkles, X } from 'lucide-react';
+
+export default function IslamicWebsite() {
+  const [currentPage, setCurrentPage] = useState('home');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  
+  const [users, setUsers] = useState([]);
+  const [scholars, setScholars] = useState([]);
+  const [materials, setMaterials] = useState([]);
+  const [lectures, setLectures] = useState([]);
+  const [files, setFiles] = useState([]);
+
+  const [authForm, setAuthForm] = useState({
+    email: '', password: '', name: '', phone: '', 
+    accountType: 'member', specialty: '', bio: ''
+  });
+
+  const [materialForm, setMaterialForm] = useState({ name: '', description: '' });
+  const [lectureForm, setLectureForm] = useState({ title: '', scholarId: '', materialId: '', date: '', fileName: '', notes: '' });
+  const [fileForm, setFileForm] = useState({ title: '', scholarId: '', materialId: '', type: '', fileName: '', description: '' });
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    const user = users.find(u => u.email === authForm.email && u.password === authForm.password);
+    if (user) {
+      setCurrentUser(user);
+      setIsLoggedIn(true);
+      setShowAuthModal(false);
+      alert('✅ تم تسجيل الدخول بنجاح!');
+    } else {
+      alert('❌ البريد الإلكتروني أو كلمة المرور غير صحيحة');
+    }
+  };
+
+  const handleRegister = (e) => {
+    e.preventDefault();
+    if (users.find(u => u.email === authForm.email)) {
+      alert('❌ هذا البريد مسجل بالفعل');
+      return;
+    }
+    const newUser = { id: Date.now(), ...authForm };
+    setUsers([...users, newUser]);
+    
+    if (authForm.accountType === 'lecturer') {
+      setScholars([...scholars, {
+        id: Date.now(),
+        name: authForm.name,
+        specialty: authForm.specialty,
+        bio: authForm.bio,
+        phone: authForm.phone
+      }]);
+    }
+    
+    setCurrentUser(newUser);
+    setIsLoggedIn(true);
+    setShowAuthModal(false);
+    alert('✅ تم إنشاء الحساب بنجاح!');
+  };
+
+  const handleGoogleLogin = () => {
+    const mockUser = { id: Date.now(), email: 'google@user.com', name: 'مستخدم Google', accountType: 'member' };
+    setCurrentUser(mockUser);
+    setIsLoggedIn(true);
+    setShowAuthModal(false);
+    alert('✅ تم تسجيل الدخول عبر Google!');
+  };
+
+  const addMaterial = (e) => {
+    e.preventDefault();
+    if (!isLoggedIn) { alert('⚠️ يجب تسجيل الدخول أولاً'); return; }
+    setMaterials([...materials, { id: Date.now(), ...materialForm }]);
+    setMaterialForm({ name: '', description: '' });
+    alert('✅ تم إضافة المادة بنجاح!');
+  };
+
+  const addLecture = (e) => {
+    e.preventDefault();
+    if (!isLoggedIn) { alert('⚠️ يجب تسجيل الدخول أولاً'); return; }
+    const scholar = scholars.find(s => s.id === parseInt(lectureForm.scholarId));
+    const material = materials.find(m => m.id === parseInt(lectureForm.materialId));
+    if (!scholar || !material) { alert('⚠️ يرجى اختيار المحاضر والمادة'); return; }
+    setLectures([...lectures, { id: Date.now(), ...lectureForm, scholarName: scholar.name, materialName: material.name }]);
+    setLectureForm({ title: '', scholarId: '', materialId: '', date: '', fileName: '', notes: '' });
+    alert('✅ تم رفع المحاضرة بنجاح!');
+  };
+
+  const addFile = (e) => {
+    e.preventDefault();
+    if (!isLoggedIn) { alert('⚠️ يجب تسجيل الدخول أولاً'); return; }
+    const scholar = scholars.find(s => s.id === parseInt(fileForm.scholarId));
+    const material = materials.find(m => m.id === parseInt(fileForm.materialId));
+    if (!scholar || !material) { alert('⚠️ يرجى اختيار المحاضر والمادة'); return; }
+    setFiles([...files, { id: Date.now(), ...fileForm, scholarName: scholar.name, materialName: material.name }]);
+    setFileForm({ title: '', scholarId: '', materialId: '', type: '', fileName: '', description: '' });
+    alert('✅ تم رفع الملف بنجاح!');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-700 to-emerald-900" dir="rtl">
+      
+      {showAuthModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-3xl font-bold text-emerald-800 flex items-center gap-3">
+                {authMode === 'login' ? <><LogIn className="w-8 h-8 animate-pulse" /> دخول</> : <><UserPlus className="w-8 h-8 animate-pulse" /> تسجيل</>}
+              </h2>
+              <button onClick={() => setShowAuthModal(false)} className="text-gray-400 hover:text-gray-600 transition">
+                <X className="w-7 h-7" />
+              </button>
+            </div>
+
+            {authMode === 'login' ? (
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2 text-lg">📧 البريد الإلكتروني</label>
+                  <input type="email" required value={authForm.email} onChange={(e) => setAuthForm({...authForm, email: e.target.value})}
+                    className="w-full px-5 py-3 border-3 border-gray-300 rounded-xl text-lg focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition" />
+                </div>
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2 text-lg">🔒 كلمة المرور</label>
+                  <input type="password" required value={authForm.password} onChange={(e) => setAuthForm({...authForm, password: e.target.value})}
+                    className="w-full px-5 py-3 border-3 border-gray-300 rounded-xl text-lg focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition" />
+                </div>
+                <button type="submit" className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-4 rounded-xl font-bold text-lg hover:from-emerald-700 hover:to-emerald-800 shadow-lg hover:shadow-xl transform hover:scale-105 transition">
+                  تسجيل الدخول
+                </button>
+                <div className="text-center text-gray-500 my-5 text-lg">أو</div>
+                <button type="button" onClick={handleGoogleLogin} className="w-full bg-white border-3 border-gray-300 py-4 rounded-xl font-bold text-lg hover:bg-gray-50 shadow hover:shadow-lg transition flex items-center justify-center gap-3">
+                  <svg className="w-7 h-7" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                  </svg>
+                  دخول عبر Google
+                </button>
+                <p className="text-center text-gray-600 mt-5 text-lg">
+                  ليس لديك حساب؟{' '}
+                  <button type="button" onClick={() => setAuthMode('register')} className="text-emerald-600 font-bold hover:underline">
+                    إنشاء حساب
+                  </button>
+                </p>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister} className="space-y-4">
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2">👤 الاسم الكامل</label>
+                  <input type="text" required value={authForm.name} onChange={(e) => setAuthForm({...authForm, name: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" />
+                </div>
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2">📧 البريد الإلكتروني</label>
+                  <input type="email" required value={authForm.email} onChange={(e) => setAuthForm({...authForm, email: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" />
+                </div>
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2">🔒 كلمة المرور</label>
+                  <input type="password" required value={authForm.password} onChange={(e) => setAuthForm({...authForm, password: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" />
+                </div>
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2">📱 رقم الجوال</label>
+                  <input type="tel" required value={authForm.phone} onChange={(e) => setAuthForm({...authForm, phone: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" />
+                </div>
+                <div>
+                  <label className="block text-emerald-700 font-bold mb-2">⭐ نوع الحساب</label>
+                  <select value={authForm.accountType} onChange={(e) => setAuthForm({...authForm, accountType: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition">
+                    <option value="member">عضو عادي</option>
+                    <option value="lecturer">محاضر</option>
+                  </select>
+                </div>
+                {authForm.accountType === 'lecturer' && (
+                  <>
+                    <div>
+                      <label className="block text-emerald-700 font-bold mb-2">📚 التخصص</label>
+                      <input type="text" required value={authForm.specialty} onChange={(e) => setAuthForm({...authForm, specialty: e.target.value})}
+                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label className="block text-emerald-700 font-bold mb-2">✍️ نبذة تعريفية</label>
+                      <textarea required value={authForm.bio} onChange={(e) => setAuthForm({...authForm, bio: e.target.value})}
+                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-emerald-600 focus:outline-none transition" rows="3" />
+                    </div>
+                  </>
+                )}
+                <button type="submit" className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-3 rounded-lg font-bold hover:shadow-xl transform hover:scale-105 transition">
+                  إنشاء الحساب
+                </button>
+                <div className="text-center text-gray-500 my-4">أو</div>
+                <button type="button" onClick={handleGoogleLogin} className="w-full bg-white border-2 border-gray-300 py-3 rounded-lg font-bold hover:bg-gray-50 transition flex items-center justify-center gap-2">
+                  <svg className="w-6 h-6" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                  </svg>
+                  التسجيل عبر Google
+                </button>
+                <p className="text-center text-gray-600 mt-4">
+                  لديك حساب؟{' '}
+                  <button type="button" onClick={() => setAuthMode('login')} className="text-emerald-600 font-bold hover:underline">
+                    تسجيل الدخول
+                  </button>
+                </p>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      <header className="bg-gradient-to-r from-emerald-800 to-emerald-900 shadow-2xl border-b-4 border-yellow-500">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="flex justify-between items-center flex-wrap gap-4">
+            <div className="flex items-center gap-3">
+              <Sparkles className="w-12 h-12 text-yellow-400 animate-pulse" />
+              <div>
+                <h1 className="text-2xl md:text-4xl font-bold text-white">ولمن خاف مقام ربه جنتان</h1>
+                <p className="text-yellow-300 text-sm md:text-base">إدارة: م. أحمد نبيل خليل محمد</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              {isLoggedIn ? (
+                <>
+                  <div className="bg-white bg-opacity-20 px-4 py-2 rounded-full text-white font-semibold flex items-center gap-2">
+                    <User className="w-5 h-5" />
+                    {currentUser.name}
+                  </div>
+                  <button onClick={() => { setIsLoggedIn(false); setCurrentUser(null); setCurrentPage('home'); }} 
+                    className="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-full font-bold transition flex items-center gap-2">
+                    <LogOut className="w-5 h-5" />
+                    خروج
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => { setShowAuthModal(true); setAuthMode('login'); }} 
+                  className="bg-yellow-500 hover:bg-yellow-600 text-emerald-900 px-6 py-3 rounded-full font-bold transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center gap-2">
+                  <LogIn className="w-5 h-5" />
+                  تسجيل الدخول
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <nav className="bg-white shadow-lg sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex justify-center gap-2 py-4 flex-wrap">
+            {[
+              { icon: Home, label: 'الرئيسية', page: 'home' },
+              { icon: Users, label: 'المحاضرين', page: 'scholars' },
+              { icon: BookOpen, label: 'المواد', page: 'materials' },
+              { icon: Video, label: 'المحاضرات', page: 'lectures' },
+              { icon: FileText, label: 'الملفات', page: 'files' }
+            ].map(item => (
+              <button key={item.page} onClick={() => setCurrentPage(item.page)}
+                className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold transition shadow hover:shadow-lg transform hover:scale-105 ${
+                  currentPage === item.page ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-emerald-100'
+                }`}>
+                <item.icon className="w-5 h-5" />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        
+        {currentPage === 'home' && (
+          <div className="space-y-10">
+            <div className="text-center text-white py-16 bg-gradient-to-b from-transparent to-emerald-800 rounded-3xl">
+              <h2 className="text-5xl md:text-6xl font-bold mb-6 animate-pulse">بسم الله الرحمن الرحيم</h2>
+              <p className="text-3xl md:text-4xl text-yellow-300 mb-6">﴿وَلِمَنْ خَافَ مَقَامَ رَبِّهِ جَنَّتَانِ﴾</p>
+              <p className="text-xl md:text-2xl">منصة علمية إسلامية شاملة لنشر العلم الشرعي</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { icon: Users, count: scholars.length, label: 'محاضر', bg: 'from-blue-500 to-blue-600' },
+                { icon: BookOpen, count: materials.length, label: 'مادة شرعية', bg: 'from-green-500 to-green-600' },
+                { icon: Video, count: lectures.length, label: 'محاضرة', bg: 'from-purple-500 to-purple-600' },
+                { icon: FileText, count: files.length, label: 'ملف', bg: 'from-orange-500 to-orange-600' }
+              ].map((stat, i) => (
+                <div key={i} className={`bg-gradient-to-br ${stat.bg} rounded-3xl p-8 text-center shadow-2xl hover:shadow-3xl transition transform hover:-translate-y-3 text-white`}>
+                  <stat.icon className="w-16 h-16 mx-auto mb-4 animate-bounce" />
+                  <h3 className="text-5xl font-bold mb-2">{stat.count}</h3>
+                  <p className="text-xl font-semibold">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+
+            {!isLoggedIn && (
+              <div className="bg-white rounded-3xl p-12 text-center shadow-2xl">
+                <div className="text-7xl mb-6 animate-bounce">🌟</div>
+                <h3 className="text-3xl font-bold text-emerald-800 mb-4">انضم إلينا الآن</h3>
+                <p className="text-gray-600 text-lg mb-8">سجل كعضو أو محاضر واستفد من جميع مميزات المنصة</p>
+                <button onClick={() => { setShowAuthModal(true); setAuthMode('register'); }}
+                  className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-10 py-4 rounded-full font-bold text-lg shadow-xl hover:shadow-2xl transition transform hover:scale-110 inline-flex items-center gap-3">
+                  <UserPlus className="w-6 h-6" />
+                  إنشاء حساب جديد
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {currentPage === 'scholars' && (
+          <div className="space-y-6">
+            <h2 className="text-4xl font-bold text-white flex items-center gap-4 bg-emerald-800 p-6 rounded-2xl shadow-xl">
+              <Users className="w-10 h-10 animate-pulse" />
+              المحاضرون ({scholars.length})
+            </h2>
+
+            {scholars.length === 0 ? (
+              <div className="bg-white rounded-3xl p-16 text-center shadow-xl">
+                <Users className="w-20 h-20 text-gray-300 mx-auto mb-6 animate-pulse" />
+                <p className="text-2xl text-gray-400 font-semibold">لا يوجد محاضرون حتى الآن</p>
+                <p className="text-gray-500 mt-3">سجل كمحاضر لتظهر هنا</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {scholars.map(scholar => (
+                  <div key={scholar.id} className="bg-white rounded-2xl p-6 shadow-xl hover:shadow-2xl transition transform hover:-translate-y-2">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-full flex items-center justify-center shadow-lg">
+                        <User className="w-8 h-8 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-2xl font-bold text-emerald-800">{scholar.name}</h3>
+                        <p className="text-sm text-gray-500 font-semibold">{scholar.specialty}</p>
+                      </div>
+                    </div>
+                    <p className="text-gray-600 mb-4 leading-relaxed">{scholar.bio}</p>
+                    <p className="text-gray-500 flex items-center gap-2">
+                      <Phone className="w-5 h-5 text-emerald-600" />
+                      <span className="font-semibold">{scholar.phone}</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {currentPage === 'materials' && (
+          <div className="space-y-6">
+            <h2 className="text-4xl font-bold text-white flex items-center gap-4 bg-emerald-800 p-6 rounded-2xl shadow-xl">
+              <BookOpen className="w-10 h-10 animate-pulse" />
+              المواد الشرعية ({materials.length})
+            </h2>
+
+            {isLoggedIn && (
+              <div className="bg-white rounded-3xl p-8 shadow-2xl">
+                <h3 className="text-3xl font-bold text-emerald-800 mb-6 flex items-center gap-3">
+                  ➕ إضافة مادة جديدة
+                </h3>
+                <form onSubmit={addMaterial} className="space-y-5">
+                  <div>
+                    <label className="block text-emerald-700 font-bold mb-3 text-lg">📚 اسم المادة</label>
+                    <input type="text" required value={materialForm.name} 
+                      onChange={(e) => setMaterialForm({...materialForm, name: e.target.value})}
+                      className="w-full px-5 py-3 border-2 border-gray-300 rounded-xl focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition text-lg" 
+                      placeholder="مثال: التوحيد، الفقه، التفسير" />
+                  </div>
+                  <div>
+                    <label className="block text-emerald-700 font-bold mb-3 text-lg">📝 وصف المادة</label>
+                    <textarea required value={materialForm.description} 
+                      onChange={(e) => setMaterialForm({...materialForm, description: e.target.value})}
+                      className="w-full px-5 py-3 border-2 border-gray-300 rounded-xl focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition text-lg" 
+                      rows="4" placeholder="وصف مختصر عن المادة" />
+                  </div>
+                  <button type="submit" className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-xl transition transform hover:scale-105">
+                    ✅ إضافة المادة
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {materials.length === 0 ? (
+              <div className="bg-white rounded-3xl p-16 text-center shadow-xl">
+                <BookOpen className="w-20 h-20 text-gray-300 mx-auto mb-6 animate-pulse" />
+                <p className="text-2xl text-gray-400 font-semibold">لا توجد مواد شرعية حتى الآن</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 
